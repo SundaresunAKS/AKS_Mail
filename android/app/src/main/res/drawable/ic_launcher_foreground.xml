@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Envelope with an "approved" badge. Artwork stays inside the 66dp safe zone. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M33,37h42a5,5 0,0 1,5 5v25a5,5 0,0 1,-5 5h-42a5,5 0,0 1,-5 -5v-25a5,5 0,0 1,5 -5z" />
+    <path
+        android:pathData="M31,41L54,57.5L77,41"
+        android:strokeColor="#FF1E3A5F"
+        android:strokeWidth="3.4"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:fillColor="#FF1B3557"
+        android:pathData="M73,69m-13.5,0a13.5,13.5 0,1 1,27 0a13.5,13.5 0,1 1,-27 0" />
+    <path
+        android:fillColor="#FF2FA36B"
+        android:pathData="M73,69m-10.5,0a10.5,10.5 0,1 1,21 0a10.5,10.5 0,1 1,-21 0" />
+    <path
+        android:pathData="M67.8,69.3L71.6,73.1L78.4,65.6"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="3"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+</vector>
