@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
+import '../core/app_controller.dart';
 import '../core/device_files.dart';
 import '../core/models.dart';
 import 'common.dart';
@@ -66,8 +67,11 @@ IconData attachmentIcon(StoredAttachment a) {
 /// One email, laid out like a mail client: subject, sender, recipients,
 /// attachments, then the message as the sender formatted it.
 class EmailDetailPage extends StatefulWidget {
-  const EmailDetailPage({super.key, required this.email});
+  const EmailDetailPage({super.key, required this.email, this.app});
   final StoredEmail email;
+
+  /// Needed for the actions in the menu; the page is read-only without it.
+  final AppController? app;
 
   @override
   State<EmailDetailPage> createState() => _EmailDetailPageState();
@@ -108,6 +112,59 @@ class _EmailDetailPageState extends State<EmailDetailPage> {
     } catch (err) {
       if (mounted) showMessage(context, '$err', error: true);
     }
+  }
+
+  /// For a request the app did not recognise when the mail arrived.
+  Future<void> _checkRequest() async {
+    try {
+      final outcome = await widget.app!.processAsRequest(e);
+      if (!mounted) return;
+      if (outcome != null) {
+        showMessage(context, outcome);
+      } else {
+        _showPlainText(notFound: true);
+      }
+    } catch (err) {
+      if (mounted) showMessage(context, '$err', error: true);
+    }
+  }
+
+  /// The plain text of the mail, which is what request detection reads.
+  /// Characters outside plain English text are written as \uXXXX so that
+  /// invisible ones can be seen.
+  void _showPlainText({bool notFound = false}) {
+    final shown = StringBuffer();
+    for (final rune in e.bodyText.runes) {
+      if (rune == 10 || (rune >= 32 && rune < 127)) {
+        shown.writeCharCode(rune);
+      } else {
+        shown.write('\\u${rune.toRadixString(16).toUpperCase().padLeft(4, '0')}');
+      }
+    }
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(notFound ? 'No forwarding request found' : 'Plain text'),
+        content: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (notFound)
+                const Padding(
+                  padding: EdgeInsets.only(bottom: 12),
+                  child: Text('Request detection reads this text of the email and found no request in it:'),
+                ),
+              SelectableText(
+                shown.isEmpty ? '(empty)' : shown.toString(),
+                style: const TextStyle(fontFamily: 'monospace', fontSize: 12.5),
+              ),
+            ],
+          ),
+        ),
+        actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Close'))],
+      ),
+    );
   }
 
   void _loadImages() {
@@ -179,7 +236,17 @@ class _EmailDetailPageState extends State<EmailDetailPage> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Email'),
-        actions: [Padding(padding: const EdgeInsets.only(right: 12), child: emailStatusChip(e.status))],
+        actions: [
+          Padding(padding: const EdgeInsets.only(right: 4), child: emailStatusChip(e.status)),
+          PopupMenuButton<String>(
+            onSelected: (v) => v == 'request' ? _checkRequest() : _showPlainText(),
+            itemBuilder: (_) => [
+              if (widget.app != null && e.status != 'REQUEST')
+                const PopupMenuItem(value: 'request', child: Text('Check for a forwarding request')),
+              const PopupMenuItem(value: 'text', child: Text('Show plain text')),
+            ],
+          ),
+        ],
       ),
       body: _isHtml
           ? Column(

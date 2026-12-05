@@ -165,6 +165,8 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
     await reload();
   }
 
+  Future<String?> processAsRequest(StoredEmail email) => _run(() => engine.processAsRequest(email));
+
   Future<T> _run<T>(Future<T> Function() action) async {
     try {
       return await action();

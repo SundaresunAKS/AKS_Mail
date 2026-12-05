@@ -169,6 +169,22 @@ class WorkflowEngine {
     );
   }
 
+  /// Checks a stored email for a forwarding request again, for a mail that
+  /// was not recognised when it arrived. Returns what happened, or null when
+  /// the text still holds no request.
+  Future<String?> processAsRequest(StoredEmail e) async {
+    final payload = RequestParser(settings.commandPrefix).parse(sender: e.sender, subject: e.subject, body: e.bodyText);
+    if (payload == null) return null;
+    final request = await _handleRequest(
+      payload,
+      IncomingEmail(messageId: e.messageId, sender: e.sender, subject: e.subject, bodyText: e.bodyText, date: e.date),
+    );
+    await db.setEmailStatus(e.messageId, 'REQUEST', request == null ? 'duplicate request' : 'request #${request.id}');
+    return request == null
+        ? 'This request already exists (pending or approved).'
+        : 'Request #${request.id} created: ${request.sourceEmail} to ${request.requestorEmail}.';
+  }
+
   // ------------------------------------------------------------ approvals
   /// Approves a request and activates its rule. Returns true when the
   /// confirmation email was sent.

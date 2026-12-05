@@ -234,7 +234,7 @@ class InboxPage extends StatelessWidget {
                   ),
                   onTap: () {
                     app.markRead(e);
-                    Navigator.push(context, MaterialPageRoute<void>(builder: (_) => EmailDetailPage(email: e)));
+                    Navigator.push(context, MaterialPageRoute<void>(builder: (_) => EmailDetailPage(email: e, app: app)));
                   },
                 );
               },

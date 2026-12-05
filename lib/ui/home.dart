@@ -126,7 +126,7 @@ class _HomeShellState extends State<HomeShell> {
     }
     if (email == null || !mounted) return;
     app.markRead(email);
-    Navigator.push(context, MaterialPageRoute<void>(builder: (_) => EmailDetailPage(email: email!)));
+    Navigator.push(context, MaterialPageRoute<void>(builder: (_) => EmailDetailPage(email: email!, app: app)));
   }
 
   Future<void> _check() async {

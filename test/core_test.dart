@@ -34,6 +34,17 @@ void main() {
       expect(parse('Thanks!\n> Hi Sundar, please forward emails from a@b.com to c@d.com'), isNull);
       expect(parse('Hi Sundar, please forward emails from a@b.com to a@b.com'), isNull);
     });
+    test('link wrappers added by mail programs are ignored', () {
+      // Outlook: the link target comes first, the visible text on the next line.
+      var r = parse('Hi Sundar, please forward emails from <http://mail.vendor.com/>\r\nmail.vendor.com')!;
+      expect([r.source, r.requestor], ['mail.vendor.com', 'asker@example.com']);
+      r = parse('Hi Sundar, please forward emails from billing@vendor.com<mailto:billing@vendor.com> '
+          'to colleague@example.com<mailto:colleague@example.com>')!;
+      expect([r.source, r.requestor], ['billing@vendor.com', 'colleague@example.com']);
+      r = parse('Hi Sundar, please forward emails from https://www.vendor.com/ to me@corp.com')!;
+      expect([r.source, r.requestor], ['vendor.com', 'me@corp.com']);
+    });
+
     test('subject fallback', () {
       final r = parse('', subject: 'Hi Sundar, please forward emails from a@b.com to c@d.com')!;
       expect([r.source, r.requestor], ['a@b.com', 'c@d.com']);
@@ -203,6 +214,17 @@ void main() {
       expect(old.sendConfirmationByDefault, isFalse);
       final chosen = MailSettings.fromJson((MailSettings()..sendConfirmationByDefault = true).toJson());
       expect(chosen.sendConfirmationByDefault, isTrue);
+    });
+
+    test('a rule can be added by hand for a bare domain', () async {
+      await engine.addRule('mail.sundar.com', 'sundaresun.aks@gmail.com');
+      await engine.addRule(' Mail.Other.com ', ' Someone@Gmail.com ');
+      await engine.addRule('https://www.vendor.com/', 'x@y.com');
+      final rules = await db.rules();
+      expect(rules.map((r) => r.sourceEmail), ['@vendor.com', '@mail.other.com', '@mail.sundar.com']);
+      server.deliver(rawMail(from: 'news@mail.sundar.com', to: owner, subject: 'Hello', body: 'b'));
+      final r = await engine.pollOnce();
+      expect(r.forwarded, 1);
     });
 
     test('rejected login pauses checks until credentials change', () async {
